@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fadil — Portofolio</title>
+    <meta name="description" content="Portofolio Fadil: pengelola media sosial dan pembuat aplikasi dashboard di Balikpapan.">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5.0.0/index.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5.0.0/700.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-serif@5.0.0/index.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-serif@5.0.0/400-italic.css" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #07080a;
+            --panel: rgba(14, 15, 18, 0.72);
+            --fg: #f0efe9;
+            --fg-dim: #9a9993;
+            --fg-muted: #55544f;
+            --accent: #f0a33a;          /* oranye amber */
+            --accent-soft: rgba(240, 163, 58, 0.14);
+            --line: rgba(255,255,255,0.07);
+        }
+
+        html { scroll-behavior: smooth; font-size: 16px; }
+        body {
+            background: var(--bg); color: var(--fg);
+            font-family: 'Space Grotesk', sans-serif;
+            overflow-x: hidden; -webkit-font-smoothing: antialiased;
+        }
+        ::selection { background: var(--accent); color: #000; }
+
+        /* Bintik halus seperti film */
+        .grain-overlay {
+            position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-size: 256px 256px;
+        }
+
+        /* Latar bergerak (bola-bola cair bertitik) */
+        #bg-canvas {
+            position: fixed; inset: 0; width: 100%; height: 100%;
+            z-index: 0; opacity: 0.55; image-rendering: pixelated;
+        }
+
+        /* ---------- Navigasi + foto kecil ---------- */
+        nav {
+            position: fixed; top: 0; left: 0; width: 100%; z-index: 100;
+            padding: 1.1rem 3rem;
+            display: flex; justify-content: space-between; align-items: center;
+            transition: background .4s, backdrop-filter .4s;
+        }
+        nav.scrolled {
+            background: rgba(7, 8, 10, 0.7);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--line);
+        }
+        .nav-id { display: flex; align-items: center; gap: .75rem; text-decoration: none; color: var(--fg); }
+        .nav-foto {
+            width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
+            border: 1.5px solid var(--accent);
+            box-shadow: 0 0 0 3px rgba(240,163,58,0.12);
+        }
+        .nav-nama { font-size: .78rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; line-height: 1.3; }
+        .nav-nama small { display: block; font-weight: 400; letter-spacing: .12em; color: var(--fg-dim); font-size: .62rem; }
+        .nav-links { display: flex; gap: 2.2rem; list-style: none; }
+        .nav-links a {
+            color: var(--fg-dim); text-decoration: none; font-size: .72rem;
+            letter-spacing: .15em; text-transform: uppercase; position: relative; transition: color .3s;
+        }
+        .nav-links a:hover { color: var(--fg); }
+        .nav-links a::after {
+            content: ''; position: absolute; bottom: -4px; left: 0; width: 0; height: 1px;
+            background: var(--accent); transition: width .3s ease;
+        }
+        .nav-links a:hover::after { width: 100%; }
+
+        .content { position: relative; z-index: 10; }
+
+        /* ---------- Hero ---------- */
+        .hero {
+            min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+            padding: 7rem 3rem 9rem; position: relative;
+        }
+        .hero-kecil {
+            font-size: .7rem; letter-spacing: .3em; text-transform: uppercase; color: var(--accent);
+            margin-bottom: 1.6rem; display: flex; align-items: center; gap: .8rem;
+        }
+        .hero-kecil::before { content: ''; width: 30px; height: 1px; background: var(--accent); }
+        .hero-title {
+            font-family: 'IBM Plex Serif', serif;
+            font-size: clamp(3rem, 9vw, 8.5rem); font-weight: 400;
+            line-height: .95; letter-spacing: -0.03em; margin-bottom: 2rem;
+        }
+        .hero-title span { display: block; }
+        .hero-title .italic { font-style: italic; color: var(--fg-dim); }
+        .hero-title .italic em { font-style: italic; color: var(--accent); }
+        .hero-sub {
+            max-width: 440px; font-size: .95rem; line-height: 1.75; color: var(--fg-dim);
+            margin-left: auto; margin-bottom: 2rem;
+        }
+        .hero-meta { position: absolute; bottom: 3rem; left: 3rem; display: flex; gap: 3rem; }
+        .hero-meta-item { font-size: .66rem; letter-spacing: .2em; text-transform: uppercase; color: var(--fg-muted); }
+        .hero-meta-item strong {
+            display: block; font-size: 1.9rem; font-weight: 400; color: var(--fg);
+            letter-spacing: -0.02em; margin-top: .3rem; font-family: 'IBM Plex Serif', serif;
+        }
+        .scroll-indicator {
+            position: absolute; bottom: 3rem; right: 3rem;
+            display: flex; flex-direction: column; align-items: center; gap: .5rem;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        .scroll-indicator span { font-size: .6rem; letter-spacing: .2em; text-transform: uppercase; color: var(--fg-muted); }
+        .scroll-line { width: 1px; height: 40px; background: linear-gradient(to bottom, var(--accent), transparent); }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+
+        /* ---------- Bagian umum ---------- */
+        section { padding: 8rem 3rem; position: relative; }
+        .garis-atas { border-top: 1px solid var(--line); }
+        .section-label {
+            font-size: .65rem; letter-spacing: .3em; text-transform: uppercase; color: var(--fg-muted);
+            margin-bottom: 1.2rem; display: flex; align-items: center; gap: 1rem;
+        }
+        .section-label::before { content: ''; width: 30px; height: 1px; background: var(--accent); }
+        .section-judul {
+            font-family: 'IBM Plex Serif', serif; font-weight: 400;
+            font-size: clamp(1.9rem, 4vw, 3.2rem); line-height: 1.1; margin-bottom: 3.5rem; max-width: 760px;
+        }
+        .section-judul .italic { font-style: italic; color: var(--fg-dim); }
+
+        /* ---------- Keahlian (kotak-kotak) ---------- */
+        .cap-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+            background: var(--line); border: 1px solid var(--line);
+        }
+        .cap-item { background: var(--panel); padding: 2.8rem 2.4rem; transition: background .4s; backdrop-filter: blur(4px); }
+        .cap-item:hover { background: rgba(240,163,58,0.05); }
+        .cap-number { font-size: .65rem; color: var(--accent); letter-spacing: .1em; margin-bottom: 1.8rem; }
+        .cap-title { font-family: 'IBM Plex Serif', serif; font-size: 1.5rem; font-weight: 400; margin-bottom: .9rem; line-height: 1.2; }
+        .cap-desc { font-size: .84rem; line-height: 1.7; color: var(--fg-dim); }
+        .cap-tags { margin-top: 1.4rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+        .cap-tag {
+            font-size: .6rem; letter-spacing: .1em; text-transform: uppercase;
+            padding: .3rem .7rem; border: 1px solid rgba(255,255,255,0.1); color: var(--fg-dim);
+        }
+
+        /* ---------- Daftar (proyek & perjalanan kerja) ---------- */
+        .list { display: flex; flex-direction: column; }
+        .list-item {
+            display: grid; grid-template-columns: 110px 1fr 240px 120px; align-items: center; gap: 1rem;
+            padding: 2.1rem 0; border-bottom: 1px solid var(--line);
+            transition: padding-left .3s ease, background .3s;
+        }
+        .list-item:first-child { border-top: 1px solid var(--line); }
+        .list-item:hover { padding-left: 1rem; background: linear-gradient(90deg, var(--accent-soft), transparent 60%); }
+        .list-year { font-size: .7rem; color: var(--fg-muted); letter-spacing: .1em; }
+        .list-title { font-family: 'IBM Plex Serif', serif; font-size: 1.25rem; font-weight: 400; }
+        .list-title small { display: block; font-family: 'Space Grotesk', sans-serif; font-size: .8rem; color: var(--fg-dim); margin-top: .35rem; line-height: 1.5; }
+        .list-venue { font-size: .78rem; color: var(--fg-dim); font-style: italic; }
+        .list-status { font-size: .62rem; letter-spacing: .15em; text-transform: uppercase; color: var(--accent); text-align: right; }
+
+        /* ---------- Pamer 3D: mobil LV ---------- */
+        .lv-wrap { position: relative; border: 1px solid var(--line); background: #111317; overflow: hidden; }
+        .lv-stage { position: relative; height: 80vh; min-height: 540px; }
+        #lv-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+        #lv-canvas:active { cursor: grabbing; }
+        #lv-pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+        .hotspot { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
+            display: flex; align-items: center; gap: 7px; transition: opacity .25s; }
+        .hotspot .dot { width: 18px; height: 18px; border-radius: 50%; background: rgba(240,163,58,.25);
+            border: 2px solid var(--accent); position: relative; flex-shrink: 0; }
+        .hotspot .dot::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--accent); }
+        .hotspot .dot::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid var(--accent);
+            animation: ping 2s ease-out infinite; }
+        @keyframes ping { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
+        .hotspot .lbl { font-size: 11px; letter-spacing: .06em; background: rgba(9,10,12,.82); border: 1px solid var(--line);
+            padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+        #lv-pins.hidden .hotspot { opacity: 0 !important; pointer-events: none; }
+        .lv-judul { position: absolute; left: 1.5rem; top: 1.3rem; pointer-events: none; }
+        .lv-judul b { display: block; font-size: 1.6rem; letter-spacing: -.01em; }
+        .lv-judul small { font-size: .75rem; color: var(--fg-dim); }
+        .tiga-d-hint { position: absolute; left: 1.5rem; bottom: 1.2rem; font-size: .62rem; letter-spacing: .2em;
+            text-transform: uppercase; color: var(--fg-muted); pointer-events: none; }
+
+        .lv-kontrol { position: absolute; top: 1rem; right: 1rem; width: 280px; max-height: calc(100% - 6rem); overflow-y: auto;
+            background: rgba(10,11,14,.8); border: 1px solid var(--line); border-radius: 12px; padding: 1rem;
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: 1rem; }
+        .lv-label { font-size: .6rem; letter-spacing: .25em; text-transform: uppercase; color: var(--fg-muted); margin-bottom: .6rem; }
+        .swatches { display: flex; gap: 9px; flex-wrap: wrap; }
+        .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); cursor: pointer; transition: transform .2s; }
+        .swatch:hover { transform: scale(1.08); }
+        .swatch.active { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(240,163,58,.25); }
+        .nama-warna { font-size: .72rem; color: var(--fg-dim); margin-top: .5rem; }
+        .toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .btn-toggle { background: rgba(255,255,255,.04); color: var(--fg-dim); border: 1px solid var(--line); border-radius: 8px;
+            padding: 8px 7px; font: inherit; font-size: .72rem; cursor: pointer; transition: all .2s; text-align: left;
+            display: flex; align-items: center; gap: 7px; }
+        .btn-toggle::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--fg-muted); flex-shrink: 0; }
+        .btn-toggle.active { color: var(--fg); border-color: rgba(240,163,58,.45); background: rgba(240,163,58,.08); }
+        .btn-toggle.active::before { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+        .btn-foto { grid-column: 1 / -1; justify-content: center; color: #000; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+        .btn-foto::before { display: none; }
+        .lv-info { font-size: .76rem; line-height: 1.6; color: var(--fg-dim); border-left: 2px solid var(--accent); padding-left: .7rem; }
+        .lv-info b { color: var(--fg); display: block; margin-bottom: 2px; }
+
+        .lv-cam { position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%); display: flex; gap: 4px;
+            background: rgba(10,11,14,.8); border: 1px solid var(--line); border-radius: 10px; padding: 4px;
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+        .cam-btn { background: transparent; color: var(--fg-dim); border: 0; border-radius: 7px; padding: 8px 12px;
+            font: inherit; font-size: .64rem; letter-spacing: .12em; cursor: pointer; white-space: nowrap; transition: all .2s; }
+        .cam-btn:hover { color: var(--fg); }
+        .cam-btn.active { background: var(--accent); color: #000; font-weight: 700; }
+
+        @media (max-width: 900px) {
+            .lv-stage { height: 58vh; min-height: 380px; }
+            .lv-judul b { font-size: 1.2rem; }
+            .tiga-d-hint { display: none; }
+            .hotspot .lbl { display: none; }
+            .lv-kontrol { position: static; width: auto; max-height: none; border-radius: 0; border: 0;
+                border-top: 1px solid var(--line); }
+            .lv-cam { position: static; transform: none; border-radius: 0; border: 0; border-top: 1px solid var(--line);
+                overflow-x: auto; }
+            .cam-btn { padding: 9px 10px; }
+        }
+
+        /* ---------- Ajakan kontak ---------- */
+        .cta {
+            min-height: 70vh; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; text-align: center;
+        }
+        .cta .section-label { justify-content: center; }
+        .cta-title {
+            font-family: 'IBM Plex Serif', serif; font-size: clamp(2.3rem, 5.5vw, 5rem);
+            font-weight: 400; line-height: 1.1; margin-bottom: 2rem; max-width: 860px;
+        }
+        .cta-title .italic { font-style: italic; color: var(--accent); }
+        .cta-desc { max-width: 420px; font-size: .88rem; line-height: 1.7; color: var(--fg-dim); margin-bottom: 3rem; }
+        .cta-tombol { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+        .cta-btn {
+            display: inline-flex; align-items: center; gap: 1rem; padding: 1.1rem 2.3rem;
+            border: 1px solid var(--fg); color: var(--fg); text-decoration: none;
+            font-size: .72rem; letter-spacing: .2em; text-transform: uppercase;
+            transition: color .4s ease; position: relative; overflow: hidden; z-index: 0;
+        }
+        .cta-btn::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: var(--fg); transition: left .4s ease; z-index: -1;
+        }
+        .cta-btn:hover { color: var(--bg); }
+        .cta-btn:hover::before { left: 0; }
+        .cta-btn.utama { border-color: var(--accent); background: var(--accent); color: #000; }
+        .cta-btn.utama::before { background: var(--fg); }
+        .cta-btn-arrow { transition: transform .3s; }
+        .cta-btn:hover .cta-btn-arrow { transform: translateX(4px); }
+
+        /* ---------- Footer ---------- */
+        footer {
+            border-top: 1px solid var(--line); padding: 4rem 3rem;
+            display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 3rem;
+            background: rgba(7,8,10,0.85);
+        }
+        .footer-brand { display: flex; align-items: center; gap: .8rem; margin-bottom: 1rem; }
+        .footer-brand img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+        .footer-brand span { font-size: .78rem; letter-spacing: .25em; text-transform: uppercase; font-weight: 700; }
+        .footer-tagline { font-size: .78rem; color: var(--fg-muted); line-height: 1.7; }
+        .footer-col-title { font-size: .6rem; letter-spacing: .25em; text-transform: uppercase; color: var(--fg-muted); margin-bottom: 1.4rem; }
+        .footer-links { list-style: none; display: flex; flex-direction: column; gap: .8rem; }
+        .footer-links a { color: var(--fg-dim); text-decoration: none; font-size: .82rem; transition: color .3s; }
+        .footer-links a:hover { color: var(--accent); }
+        .footer-bottom {
+            grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center;
+            padding-top: 2.5rem; border-top: 1px solid rgba(255,255,255,0.04); margin-top: 1.5rem;
+        }
+        .footer-copy { font-size: .65rem; color: var(--fg-muted); letter-spacing: .1em; }
+        .footer-status { display: flex; align-items: center; gap: .5rem; font-size: .65rem; color: var(--fg-muted); }
+        .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+
+        /* ---------- Animasi muncul saat di-scroll ---------- */
+        .fade-in { opacity: 0; transform: translateY(30px); transition: opacity .8s ease, transform .8s ease; }
+        .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+        /* ---------- Layar tablet & HP ---------- */
+        @media (max-width: 1024px) {
+            .cap-grid { grid-template-columns: repeat(2, 1fr); }
+            .list-item { grid-template-columns: 90px 1fr 110px; }
+            .list-venue { display: none; }
+            footer { grid-template-columns: 1fr 1fr; }
+            footer > div:first-child { grid-column: 1 / -1; }
+        }
+        @media (max-width: 768px) {
+            nav { padding: .9rem 1.2rem; }
+            .nav-links { display: none; }
+            .hero { padding: 6.5rem 1.5rem 12rem; }
+            .hero-sub { margin-left: 0; }
+            .hero-meta { left: 1.5rem; gap: 1.6rem; bottom: 2.5rem; }
+            .hero-meta-item strong { font-size: 1.5rem; }
+            .scroll-indicator { display: none; }
+            section { padding: 5rem 1.5rem; }
+            .cap-grid { grid-template-columns: 1fr; }
+            .list-item { grid-template-columns: 1fr; gap: .4rem; }
+            .list-status { text-align: left; }
+            .tiga-d-wrap { height: 60vh; }
+            footer { grid-template-columns: 1fr; padding: 3rem 1.5rem; }
+            .footer-bottom { flex-direction: column; gap: 1rem; align-items: flex-start; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .fade-in { opacity: 1; transform: none; transition: none; }
+        }
+    </style>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div class="grain-overlay"></div>
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Navigasi: foto kecil + nama kecil di pojok kiri atas -->
+    <nav id="nav">
+        <a href="#" class="nav-id">
+            <img class="nav-foto" src="data:image/jpeg;base64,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" alt="Foto Fadil">
+            <div class="nav-nama">Fadil<small>Balikpapan</small></div>
+        </a>
+        <ul class="nav-links">
+            <li><a href="#keahlian">Keahlian</a></li>
+            <li><a href="#proyek">Proyek</a></li>
+            <li><a href="#tiga-d">3D</a></li>
+            <li><a href="#perjalanan">Perjalanan</a></li>
+            <li><a href="#kontak">Kontak</a></li>
+        </ul>
+    </nav>
+
+    <div class="content">
+        <!-- ========== HERO ========== -->
+        <section class="hero">
+            <div class="hero-kecil fade-in">Sosmed · Aplikasi · Dashboard</div>
+            <h1 class="hero-title fade-in">
+                <span>Belajar dari kerja,</span>
+                <span class="italic">dibangun jadi <em>solusi.</em></span>
+            </h1>
+            <p class="hero-sub fade-in">
+                Saya Fadil. Dari dapur restoran, kantor notaris, sampai ruang terapi — sekarang saya mengelola media sosial dan membangun aplikasi dashboard untuk klinik dan perusahaan di Balikpapan.
+            </p>
+            <div class="hero-meta fade-in">
+                <div class="hero-meta-item">Bidang kerja<strong>10+</strong></div>
+                <div class="hero-meta-item">Aplikasi dibangun<strong>8+</strong></div>
+                <div class="hero-meta-item">Klien terapi<strong>300+</strong></div>
+            </div>
+            <div class="scroll-indicator">
+                <span>Scroll</span>
+                <div class="scroll-line"></div>
+            </div>
+        </section>
+
+        <!-- ========== KEAHLIAN ========== -->
+        <section class="garis-atas" id="keahlian">
+            <div class="section-label fade-in">Keahlian</div>
+            <h2 class="section-judul fade-in">Yang bisa saya <span class="italic">kerjakan.</span></h2>
+            <div class="cap-grid">
+                <div class="cap-item fade-in">
+                    <div class="cap-number">001</div>
+                    <h3 class="cap-title">Media Sosial</h3>
+                    <p class="cap-desc">Mengelola akun usaha dan klinik: perencanaan konten, carousel, video pendek, sampai LinkedIn perusahaan.</p>
+                    <div class="cap-tags"><span class="cap-tag">Instagram</span><span class="cap-tag">YouTube</span><span class="cap-tag">LinkedIn</span></div>
+                </div>
+                <div class="cap-item fade-in">
+                    <div class="cap-number">002</div>
+                    <h3 class="cap-title">Aplikasi Dashboard</h3>
+                    <p class="cap-desc">Membangun aplikasi web di Google Apps Script dengan database Google Sheets — rapi, bisa dipakai tim, dan murah.</p>
+                    <div class="cap-tags"><span class="cap-tag">Apps Script</span><span class="cap-tag">Sheets</span><span class="cap-tag">Web App</span></div>
+                </div>
+                <div class="cap-item fade-in">
+                    <div class="cap-number">003</div>
+                    <h3 class="cap-title">Konten Video</h3>
+                    <p class="cap-desc">Mengelola beberapa channel YouTube: religi, kesehatan, dan Shorts edukasi klinik, dibantu otomatisasi.</p>
+                    <div class="cap-tags"><span class="cap-tag">Shorts</span><span class="cap-tag">Voice Over</span><span class="cap-tag">Python</span></div>
+                </div>
+                <div class="cap-item fade-in">
+                    <div class="cap-number">004</div>
+                    <h3 class="cap-title">Website</h3>
+                    <p class="cap-desc">Ikut merawat website klinik di WordPress dan membuat halaman web perusahaan serta portofolio dengan HTML.</p>
+                    <div class="cap-tags"><span class="cap-tag">WordPress</span><span class="cap-tag">HTML</span><span class="cap-tag">3D Web</span></div>
+                </div>
+                <div class="cap-item fade-in">
+                    <div class="cap-number">005</div>
+                    <h3 class="cap-title">Administrasi & Dokumen</h3>
+                    <p class="cap-desc">Empat tahun di kantor notaris dan kantor hukum: berkas, urusan lapangan, dan ketelitian dokumen.</p>
+                    <div class="cap-tags"><span class="cap-tag">Notaris</span><span class="cap-tag">Legal</span><span class="cap-tag">Arsip</span></div>
+                </div>
+                <div class="cap-item fade-in">
+                    <div class="cap-number">006</div>
+                    <h3 class="cap-title">Melayani & Memimpin</h3>
+                    <p class="cap-desc">Pernah memimpin tim kantin bandara, melatih calon terapis, dan melayani ratusan klien langsung.</p>
+                    <div class="cap-tags"><span class="cap-tag">Tim</span><span class="cap-tag">Pelatihan</span><span class="cap-tag">Pelanggan</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== PROYEK ========== -->
+        <section class="garis-atas" id="proyek">
+            <div class="section-label fade-in">Proyek Pilihan</div>
+            <h2 class="section-judul fade-in">Aplikasi yang <span class="italic">saya bangun.</span></h2>
+            <div class="list">
+                <div class="list-item fade-in">
+                    <span class="list-year">2026</span>
+                    <span class="list-title">Dashboard Kunjungan Klinik<small>Rekap kunjungan & klaim pasien dari laporan sistem klinik jadi grafik yang mudah dibaca.</small></span>
+                    <span class="list-venue">Klinik Anitech Prima Medica</span>
+                    <span class="list-status">Apps Script</span>
+                </div>
+                <div class="list-item fade-in">
+                    <span class="list-year">2026</span>
+                    <span class="list-title">Dashboard KPI & Manpower<small>Pantau kinerja karyawan klinik, login pakai NIK dan PIN.</small></span>
+                    <span class="list-venue">Klinik Anitech Prima Medica</span>
+                    <span class="list-status">Apps Script</span>
+                </div>
+                <div class="list-item fade-in">
+                    <span class="list-year">2026</span>
+                    <span class="list-title">Aplikasi Kas Kecil<small>Catat belanja harian lengkap dengan foto nota, langsung siap untuk tim accounting.</small></span>
+                    <span class="list-venue">Operasional kantor</span>
+                    <span class="list-status">Apps Script</span>
+                </div>
+                <div class="list-item fade-in">
+                    <span class="list-year">2026</span>
+                    <span class="list-title">Studio Carousel<small>Bikin carousel & feed Instagram tinggal tarik logo dan pilih warna brand.</small></span>
+                    <span class="list-venue">Media sosial klinik</span>
+                    <span class="list-status">Apps Script</span>
+                </div>
+                <div class="list-item fade-in">
+                    <span class="list-year">2026</span>
+                    <span class="list-title">Jago Excel & Catat Rapi<small>Aplikasi belajar Excel dan aplikasi pencatat meeting, sedang dibawa ke Android.</small></span>
+                    <span class="list-venue">Proyek pribadi</span>
+                    <span class="list-status">Berjalan</span>
+                </div>
+                <div class="list-item fade-in">
+                    <span class="list-year">2026</span>
+                    <span class="list-title">Channel Kinan Alfaris<small>Video nasihat & motivasi Islam, dibuat dengan mesin video sendiri.</small></span>
+                    <span class="list-venue">YouTube</span>
+                    <span class="list-status">Python</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== PAMER 3D: MOBIL LV ========== -->
+        <section class="garis-atas" id="tiga-d">
+            <div class="section-label fade-in">Proyek 3D</div>
+            <h2 class="section-judul fade-in">Mobil LV tambang, <span class="italic">bisa diputar.</span></h2>
+            <div class="lv-wrap fade-in">
+                <div class="lv-stage" id="lv-stage">
+                    <canvas id="lv-canvas"></canvas>
+                    <div id="lv-pins"></div>
+                    <div class="lv-judul"><b>LV-01 4WD</b><small>Double Cabin 4x4 · Siap Area Tambang</small></div>
+                    <div class="tiga-d-hint">Geser untuk memutar</div>
+                </div>
+
+                <div class="lv-kontrol">
+                    <div>
+                        <div class="lv-label">Warna Body</div>
+                        <div class="swatches">
+                            <button class="swatch active" data-color="#f1f5f9" data-name="Arctic White (Standar)" style="background:#f1f5f9"></button>
+                            <button class="swatch" data-color="#d6b88d" data-name="Desert Sand" style="background:#d6b88d"></button>
+                            <button class="swatch" data-color="#4d5d4e" data-name="Tactical Olive" style="background:#4d5d4e"></button>
+                            <button class="swatch" data-color="#334155" data-name="Cyber Slate" style="background:#334155"></button>
+                            <button class="swatch" data-color="#ea580c" data-name="High-Vis Rescue Orange" style="background:#ea580c"></button>
+                        </div>
+                        <div class="nama-warna" id="nama-warna">Arctic White (Standar)</div>
+                    </div>
+                    <div>
+                        <div class="lv-label">Kontrol</div>
+                        <div class="toggle-row">
+                            <button class="btn-toggle active" data-k="lights">Lampu Utama</button>
+                            <button class="btn-toggle active" data-k="strobe">Strobo Atap</button>
+                            <button class="btn-toggle" data-k="drive">Simulasi 4WD</button>
+                            <button class="btn-toggle active" data-k="rotate">Putar Otomatis</button>
+                            <button class="btn-toggle active" data-k="hotspots">Pin Fitur</button>
+                            <button class="btn-toggle" data-k="night">Mode Malam</button>
+                            <button class="btn-toggle btn-foto" id="btn-foto" type="button">Ambil Foto 3D (PNG)</button>
+                        </div>
+                    </div>
+                    <div class="lv-info" id="lv-info"><b>Ketuk pin oranye</b>Pilih pin di mobil untuk melihat penjelasan fiturnya.</div>
+                </div>
+
+                <div class="lv-cam">
+                    <button class="cam-btn active" data-cam="hero">3/4 HERO</button>
+                    <button class="cam-btn" data-cam="front">BULLBAR</button>
+                    <button class="cam-btn" data-cam="side">SAMPING</button>
+                    <button class="cam-btn" data-cam="rear">BAK &amp; ROPS</button>
+                    <button class="cam-btn" data-cam="top">ATAP &amp; STROBO</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== PERJALANAN KERJA ========== -->
+        <section class="garis-atas" id="perjalanan">
+            <div class="section-label fade-in">Perjalanan Kerja</div>
+            <h2 class="section-judul fade-in">Setiap pekerjaan <span class="italic">mengajari sesuatu.</span></h2>
+            <div class="list">
+                <div class="list-item fade-in">
+                    <span class="list-year">Sekarang</span>
+                    <span class="list-title">Media Sosial & Tim IT<small>Mengelola sosmed usaha dan klinik, membangun aplikasi dashboard.</small></span>
+                    <span class="list-venue">Klinik Anitech Prima Medica</span>
+                    <span class="list-status">Balikpapan</span>
+                </div>
+                <div class="list-item fade-in">
+                    <span class="list-year">Sebelumnya</span>
+                    <span class="list-title">Media Sosial<small>Mengelola sosmed perusahaan penyedia tenaga kerja.</small></span>
+                    <span class="list-venue">Labour supply</span>
+                    <span class="list-status">Balikpapan</span>
+                </div>
+                <div class="list-item fade-in">
+                    <span class="list-year">12+ bln</span>
+                    <span class="list-title">Terapis, Trainer & Sosmed<small>Terapis pijat refleksi 300+ klien, melatih calon terapis, kelola sosmed & kasir.</small></span>
+                    <span class="list-venue">HSM Spa & Reflexology</span>
+                    <span class="list-status">Balikpapan</span>
+                </div>
+                <div class="list-item fade-in">
+                    <span class="list-year">±4 th</span>
+                    <span class="list-title">Staf Lapangan<small>Juga membantu kantor Notaris Ahmad Budiarto dan Budi Gama Law & Partners.</small></span>
+                    <span class="list-venue">Kantor Notaris Vivi Novita Ranadireksa, S.H., M.Kn.</span>
+                    <span class="list-status">Jakarta</span>
+                </div>
+                <div class="list-item fade-in">
+                    <span class="list-year">±2 th</span>
+                    <span class="list-title">Asisten Chef, Kasir & Belanja<small>Cabang food court Bank Mandiri Sarinah & Apartemen Setiabudi.</small></span>
+                    <span class="list-venue">Colony Cafe</span>
+                    <span class="list-status">Jakarta</span>
+                </div>
+                <div class="list-item fade-in">
+                    <span class="list-year">±6 bln</span>
+                    <span class="list-title">Pengelola Kantin<small>Memimpin 3 karyawan.</small></span>
+                    <span class="list-venue">Bandara Halim Perdanakusuma</span>
+                    <span class="list-status">Jakarta</span>
+                </div>
+                <div class="list-item fade-in">
+                    <span class="list-year">Awal karier</span>
+                    <span class="list-title">Pabrik & Tukang Cukur<small>Stock preparation di pabrik kertas, produksi di pabrik plating, dan tukang cukur ±2 tahun.</small></span>
+                    <span class="list-venue">PT Pelita Cengkareng Paper · PT Asmar Nakama Partogi</span>
+                    <span class="list-status">Jabodetabek</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== KONTAK ========== -->
+        <section class="cta garis-atas" id="kontak">
+            <div class="section-label fade-in">Kontak</div>
+            <h2 class="cta-title fade-in">Punya usaha yang butuh <span class="italic">dirapikan?</span></h2>
+            <p class="cta-desc fade-in">Sosmed, aplikasi pencatatan, dashboard, atau website — mari ngobrol dulu, gratis.</p>
+            <div class="cta-tombol fade-in">
+                <!-- GANTI 62XXXXXXXXXX dengan nomor WhatsApp kamu (awali 62, tanpa 0 dan tanpa +) -->
+                <a href="https://wa.me/62XXXXXXXXXX" target="_blank" rel="noopener" class="cta-btn utama">WhatsApp <span class="cta-btn-arrow">→</span></a>
+                <a href="https://github.com/kinanalfaris" target="_blank" rel="noopener" class="cta-btn">GitHub <span class="cta-btn-arrow">→</span></a>
+            </div>
+        </section>
+
+        <!-- ========== FOOTER ========== -->
+        <footer>
+            <div>
+                <div class="footer-brand"><img src="data:image/jpeg;base64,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" alt=""><span>Fadil</span></div>
+                <p class="footer-tagline">Belajar dari kerja, dibangun jadi solusi.<br>Balikpapan · Kalimantan Timur</p>
+            </div>
+            <div>
+                <div class="footer-col-title">Halaman</div>
+                <ul class="footer-links">
+                    <li><a href="#keahlian">Keahlian</a></li>
+                    <li><a href="#proyek">Proyek</a></li>
+                    <li><a href="#perjalanan">Perjalanan</a></li>
+                    <li><a href="#kontak">Kontak</a></li>
+                </ul>
+            </div>
+            <div>
+                <div class="footer-col-title">Tautan</div>
+                <ul class="footer-links">
+                    <li><a href="https://github.com/kinanalfaris" target="_blank" rel="noopener">GitHub</a></li>
+                    <li><a href="https://wa.me/62XXXXXXXXXX" target="_blank" rel="noopener">WhatsApp</a></li>
+                </ul>
+            </div>
+            <div class="footer-bottom">
+                <span class="footer-copy">© 2026 Fadil</span>
+                <div class="footer-status"><span class="status-dot"></span>Terbuka untuk proyek baru</div>
+            </div>
+        </footer>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+        import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+        /* =========================================================
+           1) LATAR BELAKANG: bola cair bertitik, warna gelap amber
+           Digambar setengah resolusi supaya ringan di HP.
+           ========================================================= */
+        const SKALA = 0.5;
+        const bgCanvas = document.getElementById( 'bg-canvas' );
+        const bgRenderer = new THREE.WebGLRenderer( { canvas: bgCanvas, antialias: false, alpha: true } );
+        bgRenderer.setPixelRatio( SKALA );
+        bgRenderer.setSize( window.innerWidth, window.innerHeight );
+
+        const bgScene = new THREE.Scene();
+        const bgCamera = new THREE.OrthographicCamera( -1, 1, 1, -1, 0, 1 );
+
+        const fragmentShader = `
+            precision highp float;
+            uniform float u_time;
+            uniform vec2 u_resolution;
+            uniform vec2 u_mouse;
+
+            float bayer2(vec2 a){ a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
+            float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
+            float bayer8(vec2 a){ return bayer4(0.5 * a) * 0.25 + bayer2(a); }
+
+            float smin(float a, float b, float k){
+                float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+                return mix(b, a, h) - k * h * (1.0 - h);
+            }
+
+            float sceneSDF(vec3 p){
+                float t = u_time * 0.3;
+                vec3 p1 = vec3(sin(t*0.7)*2.0, cos(t*0.5)*1.5, sin(t*0.3)*2.0);
+                vec3 p2 = vec3(cos(t*0.4)*3.0, sin(t*0.6)*1.0, cos(t*0.8)*1.5);
+                vec3 p3 = vec3(sin(t*0.9)*1.5, cos(t*0.3)*2.0, sin(t*0.5)*2.5);
+                vec3 p4 = vec3(cos(t*0.6)*2.5, sin(t*0.8)*1.5, cos(t*0.4)*2.0);
+                float d = smin(length(p - p1) - 1.2, length(p - p2) - 0.9, 1.5);
+                d = smin(d, length(p - p3) - 1.5, 2.0);
+                d = smin(d, length(p - p4) - 1.0, 1.8);
+                d = smin(d, p.y + 3.0, 2.5);
+                return d;
+            }
+
+            vec3 calcNormal(vec3 p){
+                vec2 e = vec2(0.001, 0.0);
+                return normalize(vec3(
+                    sceneSDF(p + e.xyy) - sceneSDF(p - e.xyy),
+                    sceneSDF(p + e.yxy) - sceneSDF(p - e.yxy),
+                    sceneSDF(p + e.yyx) - sceneSDF(p - e.yyx)));
+            }
+
+            void main(){
+                vec2 uv = gl_FragCoord.xy / u_resolution.xy;
+                vec2 p = (gl_FragCoord.xy * 2.0 - u_resolution.xy) / min(u_resolution.x, u_resolution.y);
+                vec2 mouse = u_mouse / u_resolution.xy;
+
+                float camAngle = u_time * 0.1 + mouse.x * 2.0;
+                vec3 ro = vec3(sin(camAngle) * 8.0, 2.0 + mouse.y * 2.0, cos(camAngle) * 8.0);
+                vec3 ww = normalize(-ro);
+                vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+                vec3 vv = cross(uu, ww);
+                vec3 rd = normalize(p.x * uu + p.y * vv + 1.5 * ww);
+
+                float total = 0.0, minDist = 100.0;
+                bool hit = false;
+                for (int i = 0; i < 70; i++){
+                    float d = sceneSDF(ro + rd * total);
+                    minDist = min(minDist, d);
+                    if (d < 0.002){ hit = true; break; }
+                    if (total > 20.0) break;
+                    total += d * 0.85;
+                }
+
+                float b = 0.0;
+                float rim = 0.0;
+                if (hit){
+                    vec3 q = ro + rd * total;
+                    vec3 n = calcNormal(q);
+                    vec3 l = normalize(vec3(1.0, 2.0, -1.0));
+                    float diff = max(dot(n, l), 0.0);
+                    float spec = pow(max(dot(reflect(-l, n), -rd), 0.0), 32.0);
+                    rim = pow(1.0 - max(dot(n, -rd), 0.0), 3.0);
+                    b = (diff * 0.55 + spec * 0.35 + rim * 0.25) * 0.65 + 0.08;
+                } else {
+                    b = 0.03 + exp(-minDist * 2.0) * 0.22;
+                }
+
+                float quant = floor(b * 5.0) / 5.0;
+                float dith = b > bayer8(gl_FragCoord.xy) ? 1.0 : 0.0;
+                float v = mix(quant, dith * 0.85, 0.55);
+
+                /* Warna: abu gelap kebiruan -> amber di bagian terang */
+                vec3 gelap = vec3(0.55, 0.58, 0.66);
+                vec3 amber = vec3(0.94, 0.64, 0.23);
+                vec3 col = mix(gelap, amber, smoothstep(0.25, 0.9, b + rim * 0.4)) * v;
+
+                float vig = 1.0 - length(uv - 0.5) * 0.9;
+                gl_FragColor = vec4(col * vig, 1.0);
+            }
+        `;
+
+        const bgMaterial = new THREE.ShaderMaterial( {
+            vertexShader: 'void main(){ gl_Position = vec4(position, 1.0); }',
+            fragmentShader,
+            uniforms: {
+                u_time: { value: 0 },
+                u_resolution: { value: new THREE.Vector2() },
+                u_mouse: { value: new THREE.Vector2() }
+            }
+        } );
+        bgScene.add( new THREE.Mesh( new THREE.PlaneGeometry( 2, 2 ), bgMaterial ) );
+
+        function setUkuranLatar() {
+            bgRenderer.setSize( window.innerWidth, window.innerHeight );
+            bgRenderer.getDrawingBufferSize( bgMaterial.uniforms.u_resolution.value );
+        }
+        setUkuranLatar();
+
+        const target = new THREE.Vector2();
+        window.addEventListener( 'pointermove', ( e ) => {
+            target.set( e.clientX * SKALA, ( window.innerHeight - e.clientY ) * SKALA );
+        } );
+
+        /* =========================================================
+           2) PAMER 3D: MOBIL LV 4WD (dibentuk langsung dengan kode)
+           Hanya digambar saat bagiannya terlihat di layar.
+           ========================================================= */
+        const lv = (function () {
+const stage = document.getElementById('lv-stage');
+const canvas = document.getElementById('lv-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+const scene = new THREE.Scene();
+const WARNA_SIANG = new THREE.Color(0x15171b), WARNA_MALAM = new THREE.Color(0x07080a);
+scene.background = WARNA_SIANG.clone();
+scene.fog = new THREE.Fog(0x15171b, 14, 34);
+const pm = new THREE.PMREMGenerator(renderer);
+const rm = new RoomEnvironment(renderer);
+scene.environment = pm.fromScene(rm, 0.04).texture;
+rm.dispose(); pm.dispose();
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+// Di HP layarnya sempit, jadi kamera dibuat lebih jauh supaya mobil terlihat utuh
+const jauh = () => window.innerWidth <= 900 ? 1.5 : 1;
+camera.position.set(7, 2.8, 7).sub(new THREE.Vector3(0, 1, 0)).multiplyScalar(jauh()).add(new THREE.Vector3(0, 1, 0));
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 1, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.enablePan = false;
+controls.enableZoom = false;          // supaya scroll halaman tidak tertahan
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.8;
+
+const hemi = new THREE.HemisphereLight(0xdfe7ff, 0x2a2520, 0.7);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1dd, 2.2);
+sun.position.set(6, 10, 5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
+sun.shadow.bias = -0.0004;
+sun.shadow.radius = 3;
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0xf0a33a, 0.6);
+rim.position.set(-6, 3, -5);
+scene.add(rim);
+
+function buatTeksturLantai() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1c1d20'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9000; i++) {                       // butiran tanah
+    const v = 22 + Math.random() * 26;
+    g.fillStyle = `rgba(${v + 14},${v + 8},${v},0.55)`;
+    g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+  }
+  g.strokeStyle = 'rgba(240,163,58,0.10)'; g.lineWidth = 2;
+  g.strokeRect(0, 0, 512, 512);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(20, 20);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+const teksturLantai = buatTeksturLantai();
+const lantai = new THREE.Mesh(
+  new THREE.PlaneGeometry(60, 60),
+  new THREE.MeshStandardMaterial({ map: teksturLantai, roughness: 0.95, metalness: 0 })
+);
+lantai.rotation.x = -Math.PI / 2;
+lantai.receiveShadow = true;
+scene.add(lantai);
+
+/* =====================================================
+   MATERIAL
+   ===================================================== */
+const mat = {
+  cat:    new THREE.MeshPhysicalMaterial({ color: 0xf1f5f9, metalness: 0.25, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.15 }),
+  hitam:  new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.7, metalness: 0.2 }),
+  plastik:new THREE.MeshStandardMaterial({ color: 0x0e0f11, roughness: 0.85 }),
+  besi:   new THREE.MeshStandardMaterial({ color: 0x2d3035, roughness: 0.35, metalness: 0.85 }),
+  krom:   new THREE.MeshStandardMaterial({ color: 0xb9bec6, roughness: 0.2, metalness: 1 }),
+  kaca:   new THREE.MeshPhysicalMaterial({ color: 0x0b1117, roughness: 0.05, metalness: 0.2, transmission: 0, clearcoat: 1 }),
+  ban:    new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.95 }),
+  velg:   new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.4, metalness: 0.8 }),
+  lampu:  new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3d6, emissiveIntensity: 2.5, roughness: 0.1 }),
+  belakang: new THREE.MeshStandardMaterial({ color: 0x5a0000, emissive: 0xff1a1a, emissiveIntensity: 1.2, roughness: 0.2 }),
+  amberKiri:  new THREE.MeshStandardMaterial({ color: 0x5a3300, emissive: 0xffa21a, emissiveIntensity: 0, roughness: 0.2 }),
+  amberKanan: new THREE.MeshStandardMaterial({ color: 0x5a3300, emissive: 0xffa21a, emissiveIntensity: 0, roughness: 0.2 }),
+  reflektif:  new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: 0.15, roughness: 0.3 }),
+  sein:   new THREE.MeshStandardMaterial({ color: 0x7a4300, emissive: 0xff9a1a, emissiveIntensity: 0.6, roughness: 0.2 }),
+  merah:  new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 })
+};
+
+/* =====================================================
+   ALAT BANTU MEMBENTUK MOBIL
+   ===================================================== */
+const mobil = new THREE.Group();   // seluruh mobil
+const body = new THREE.Group();    // bagian atas suspensi (bisa bergoyang)
+mobil.add(body);
+scene.add(mobil);
+
+function kotak(w, h, d, m, x, y, z, r = 0.04, induk = body) {
+  const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), m);
+  mesh.position.set(x, y, z);
+  induk.add(mesh);
+  return mesh;
+}
+const SUMBU_Y = new THREE.Vector3(0, 1, 0);
+function pipa(a, b, r, m, induk = body) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const pj = A.distanceTo(B);
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, pj, 14), m);
+  mesh.position.copy(A).add(B).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(SUMBU_Y, B.clone().sub(A).normalize());
+  induk.add(mesh);
+  // sambungan bulat supaya rapi
+  [A, B].forEach(p => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), m); s.position.copy(p); induk.add(s); });
+  return mesh;
+}
+function ekstrusi(titik, tebal, m, induk = body) {
+  const s = new THREE.Shape(titik.map(([x, y]) => new THREE.Vector2(x, y)));
+  const g = new THREE.ExtrudeGeometry(s, { depth: tebal, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 3 });
+  g.translate(0, 0, -tebal / 2);
+  const mesh = new THREE.Mesh(g, m);
+  induk.add(mesh);
+  return mesh;
+}
+
+/* Ukuran utama (meter). Depan mobil menghadap sumbu +X */
+const BAWAH = 0.82, PINGGANG = 1.28, ATAP = 1.82;
+const TENGAH_Y = (BAWAH + PINGGANG) / 2, TINGGI = PINGGANG - BAWAH;
+
+/* ---------- Kolong & sasis ---------- */
+kotak(4.9, 0.22, 1.5, mat.plastik, 0, 0.72, 0, 0.05);
+kotak(4.6, 0.14, 0.12, mat.besi, 0, 0.58, 0.45, 0.02);
+kotak(4.6, 0.14, 0.12, mat.besi, 0, 0.58, -0.45, 0.02);
+
+/* ---------- Kap mesin & kabin bawah ---------- */
+kotak(1.45, TINGGI, 1.8, mat.cat, 1.825, TENGAH_Y, 0, 0.08);
+kotak(1.9, TINGGI, 1.82, mat.cat, 0.15, TENGAH_Y, 0, 0.06);
+kotak(0.9, 0.03, 0.5, mat.hitam, 1.95, PINGGANG + 0.005, 0, 0.01);            // scoop kap
+
+/* ---------- Kabin atas (atap + kaca) ---------- */
+ekstrusi([[-0.75, PINGGANG], [1.1, PINGGANG], [0.72, ATAP], [-0.7, ATAP]], 1.6, mat.cat);
+// kaca depan & belakang (sedikit lebih menonjol dari bodi)
+ekstrusi([[-0.765, 1.35], [1.07, 1.35], [0.78, 1.76], [-0.727, 1.76]], 1.44, mat.kaca);
+// kaca samping: pintu depan & pintu belakang
+ekstrusi([[0.1, 1.35], [0.93, 1.35], [0.66, 1.74], [0.1, 1.74]], 1.66, mat.kaca);
+ekstrusi([[-0.62, 1.35], [0.02, 1.35], [0.02, 1.74], [-0.6, 1.74]], 1.66, mat.kaca);
+
+/* ---------- Garis pintu, handle, spion ---------- */
+[0.92, -0.92].forEach(z => {
+  const s = Math.sign(z);
+  kotak(0.015, TINGGI - 0.06, 0.01, mat.plastik, 0.06, TENGAH_Y, z + s * 0.002, 0.004);
+  kotak(0.015, TINGGI - 0.06, 0.01, mat.plastik, 1.02, TENGAH_Y, z + s * 0.002, 0.004);
+  kotak(0.015, TINGGI - 0.06, 0.01, mat.plastik, -0.78, TENGAH_Y, z + s * 0.002, 0.004);
+  kotak(0.14, 0.03, 0.03, mat.hitam, 0.82, 1.2, z + s * 0.01, 0.01);
+  kotak(0.14, 0.03, 0.03, mat.hitam, -0.1, 1.2, z + s * 0.01, 0.01);
+  pipa([0.98, 1.36, z], [0.98, 1.4, z + s * 0.14], 0.02, mat.hitam);
+  kotak(0.06, 0.2, 0.22, mat.hitam, 0.98, 1.42, z + s * 0.22, 0.03);
+  // pijakan samping
+  kotak(1.8, 0.05, 0.18, mat.plastik, 0.15, 0.64, z + s * 0.07, 0.02);
+});
+
+/* ---------- Stiker reflektif (livery) ---------- */
+[0.918, -0.918].forEach(z => kotak(5.08, 0.06, 0.01, mat.reflektif, 0, 0.96, z, 0.004));
+
+/* Nomor lambung di pintu depan */
+function teksturNomor(teks) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+  const g = c.getContext('2d');
+  g.font = 'bold 112px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 14; g.strokeStyle = '#ffffff'; g.strokeText(teks, 256, 84);
+  g.fillStyle = '#111111'; g.fillText(teks, 256, 84);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+const matNomor = new THREE.MeshStandardMaterial({ map: teksturNomor('LV-01'), transparent: true, roughness: 0.5 });
+[1, -1].forEach(s => {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.19), matNomor);
+  p.position.set(0.55, 1.12, s * 0.922);
+  if (s < 0) p.rotation.y = Math.PI;
+  body.add(p);
+});
+
+/* ---------- Bak belakang ---------- */
+kotak(1.73, 0.05, 1.76, mat.hitam, -1.685, 0.86, 0, 0.01);
+kotak(1.73, 0.44, 0.06, mat.cat, -1.685, 1.06, 0.88, 0.025);
+kotak(1.73, 0.44, 0.06, mat.cat, -1.685, 1.06, -0.88, 0.025);
+kotak(0.06, 0.44, 1.82, mat.cat, -2.55, 1.06, 0, 0.025);
+kotak(0.04, 0.05, 1.78, mat.hitam, -2.53, 1.29, 0, 0.01);                       // bibir bak
+kotak(0.2, 0.18, 1.84, mat.plastik, -2.64, 0.76, 0, 0.05);                       // bumper belakang
+[0.78, -0.78].forEach(z => kotak(0.03, 0.2, 0.12, mat.belakang, -2.59, 1.12, z, 0.01));
+
+/* ---------- ROPS / roll bar ---------- */
+[0.8, -0.8].forEach(z => {
+  pipa([-1.0, PINGGANG, z], [-1.0, 1.98, z], 0.045, mat.besi);
+  pipa([-1.0, 1.98, z], [-1.75, PINGGANG, z], 0.04, mat.besi);
+});
+pipa([-1.0, 1.98, -0.8], [-1.0, 1.98, 0.8], 0.045, mat.besi);
+pipa([-1.0, 1.62, -0.8], [-1.0, 1.62, 0.8], 0.035, mat.besi);
+pipa([-1.0, PINGGANG + 0.02, -0.8], [-1.0, 1.98, 0.8], 0.03, mat.besi);          // silang
+kotak(0.12, 0.1, 0.5, mat.hitam, -1.0, 2.05, 0, 0.02);                           // lampu kerja
+kotak(0.02, 0.07, 0.42, mat.lampu, -1.065, 2.05, 0, 0.01);
+
+/* ---------- Bumper & bullbar depan ---------- */
+kotak(0.26, 0.24, 1.86, mat.plastik, 2.64, 0.74, 0, 0.05);
+kotak(0.02, 0.3, 1.0, mat.plastik, 2.558, 1.06, 0, 0.01);                       // gril
+for (let i = 0; i < 4; i++) kotak(0.025, 0.02, 0.96, mat.krom, 2.565, 0.95 + i * 0.075, 0, 0.005);
+[0.68, -0.68].forEach(z => {
+  kotak(0.05, 0.15, 0.32, mat.hitam, 2.555, 1.12, z, 0.02);
+  kotak(0.02, 0.11, 0.28, mat.lampu, 2.58, 1.12, z, 0.01);
+  kotak(0.02, 0.06, 0.14, mat.sein, 2.6, 0.92, z * 1.1, 0.01);              // sein
+});
+[0.4, -0.4].forEach(z => {
+  const s = Math.sign(z);
+  pipa([2.8, 0.66, z], [2.8, 1.28, z], 0.05, mat.besi);
+  pipa([2.8, 1.28, z], [2.62, 1.34, z], 0.05, mat.besi);
+  pipa([2.8, 0.98, z], [2.74, 0.98, z + s * 0.52], 0.045, mat.besi);
+  pipa([2.8, 0.78, z], [2.74, 0.76, z + s * 0.52], 0.045, mat.besi);
+  pipa([2.74, 0.98, z + s * 0.52], [2.74, 0.76, z + s * 0.52], 0.045, mat.besi);
+});
+pipa([2.8, 1.28, -0.4], [2.8, 1.28, 0.4], 0.05, mat.besi);
+pipa([2.8, 0.98, -0.4], [2.8, 0.98, 0.4], 0.04, mat.besi);
+kotak(0.08, 0.05, 0.12, mat.merah, 2.82, 0.72, 0, 0.01);                          // pengait derek
+
+/* ---------- Snorkel (sisi kiri) ---------- */
+const ZS = -0.95;
+pipa([1.32, 0.98, ZS], [1.18, 1.3, ZS], 0.055, mat.plastik);
+pipa([1.18, 1.3, ZS], [0.84, 1.92, ZS], 0.055, mat.plastik);
+kotak(0.26, 0.15, 0.15, mat.plastik, 0.86, 1.98, ZS, 0.05);
+
+/* ---------- Strobo atap ---------- */
+kotak(0.28, 0.08, 1.34, mat.hitam, 0.05, ATAP + 0.06, 0, 0.03);
+const lensaKiri = kotak(0.24, 0.1, 0.5, mat.amberKiri, 0.05, ATAP + 0.13, 0.36, 0.04);
+const lensaKanan = kotak(0.24, 0.1, 0.5, mat.amberKanan, 0.05, ATAP + 0.13, -0.36, 0.04);
+kotak(0.25, 0.1, 0.16, mat.hitam, 0.05, ATAP + 0.13, 0, 0.03);
+[0.55, -0.55].forEach(z => kotak(0.8, 0.03, 0.05, mat.hitam, 0.0, ATAP + 0.02, z, 0.01));   // roof rail
+
+/* ---------- Whip flag (bendera tambang) ---------- */
+const XF = -2.42, ZF = -0.82, TF = 4.6;
+kotak(0.08, 0.1, 0.08, mat.besi, XF, 1.32, ZF, 0.01);
+pipa([XF, 1.32, ZF], [XF, TF, ZF], 0.012, new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.5 }));
+function teksturBendera() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 160;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ff6a00'; g.fillRect(0, 0, 256, 160);
+  g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, 60); g.lineTo(256, 30); g.lineTo(256, 70); g.lineTo(0, 100); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const benderaGeo = new THREE.PlaneGeometry(0.5, 0.32, 12, 4);
+benderaGeo.translate(-0.25, 0, 0);
+const bendera = new THREE.Mesh(benderaGeo, new THREE.MeshStandardMaterial({
+  map: teksturBendera(), side: THREE.DoubleSide, roughness: 0.7, emissive: 0x401500 }));
+bendera.position.set(XF - 0.01, TF - 0.17, ZF);
+body.add(bendera);
+const benderaAsli = benderaGeo.attributes.position.array.slice();
+
+/* ---------- Roda ---------- */
+const roda = [];
+function buatRoda(x, z) {
+  const pivot = new THREE.Group();          // untuk belok
+  pivot.position.set(x, 0.42, z);
+  const putar = new THREE.Group();          // untuk berputar
+  pivot.add(putar);
+  const ban = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 40), mat.ban);
+  ban.rotation.x = Math.PI / 2;
+  putar.add(ban);
+  // kembang ban AT
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
+    const blok = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.075, 0.13), mat.ban);
+    blok.position.set(Math.cos(a) * 0.425, Math.sin(a) * 0.425, i % 2 ? 0.075 : -0.075);
+    blok.rotation.z = a;
+    putar.add(blok);
+  }
+  const s = Math.sign(z);
+  const velg = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.31, 28), mat.velg);
+  velg.rotation.x = Math.PI / 2;
+  putar.add(velg);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const jari = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.03), mat.krom);
+    jari.position.set(Math.cos(a) * 0.12, Math.sin(a) * 0.12, s * 0.16);
+    jari.rotation.z = a;
+    putar.add(jari);
+  }
+  const tutup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 16), mat.krom);
+  tutup.rotation.x = Math.PI / 2; tutup.position.z = s * 0.165;
+  putar.add(tutup);
+  mobil.add(pivot);
+  roda.push({ pivot, putar, depan: x > 0 });
+}
+[[1.6, 0.8], [1.6, -0.8], [-1.55, 0.8], [-1.55, -0.8]].forEach(([x, z]) => {
+  buatRoda(x, z);
+  // spakbor (fender flare) & mud flap
+  const flare = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.07, 8, 28, Math.PI), mat.plastik);
+  flare.position.set(x, 0.42, z * 1.14);
+  flare.scale.z = 1.8;
+  body.add(flare);
+  kotak(0.02, 0.32, 0.26, mat.plastik, x - 0.58, 0.5, z, 0.01);
+});
+
+/* Bayangan untuk semua bagian */
+mobil.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+bendera.castShadow = false;
+
+/* =====================================================
+   LAMPU SUNGGUHAN (lampu utama & strobo)
+   ===================================================== */
+const sorot = [];
+[0.68, -0.68].forEach(z => {
+  const sl = new THREE.SpotLight(0xfff3d6, 140, 20, 0.42, 0.55, 1.4);
+  sl.position.set(2.6, 1.12, z);
+  sl.target.position.set(9, 0, z * 1.4);
+  body.add(sl, sl.target);
+  sorot.push(sl);
+});
+const strobeKiri = new THREE.PointLight(0xffa21a, 0, 7, 1.6);
+strobeKiri.position.set(0.05, ATAP + 0.3, 0.5);
+const strobeKanan = new THREE.PointLight(0xffa21a, 0, 7, 1.6);
+strobeKanan.position.set(0.05, ATAP + 0.3, -0.5);
+body.add(strobeKiri, strobeKanan);
+
+/* ---------- Pin fitur ---------- */
+const FITUR = [
+  { nama: 'Bullbar', pos: [2.82, 1.32, 0], ket: 'Pelindung depan dari pipa baja. Melindungi radiator dan lampu dari benturan batu atau semak di jalan tambang.' },
+  { nama: 'Lampu Utama', pos: [2.6, 1.12, 0.68], ket: 'Lampu depan terang untuk shift malam. Di area tambang, lampu biasanya wajib menyala sepanjang hari.' },
+  { nama: 'Snorkel', pos: [0.86, 2.08, -0.95], ket: 'Saluran udara mesin yang dinaikkan ke atap, supaya mobil aman melewati genangan air dan tidak menyedot debu tebal.' },
+  { nama: 'Strobo Atap', pos: [0.05, 2.0, 0.36], ket: 'Lampu kedip amber di atap. Membuat LV terlihat jelas oleh operator alat berat dari jauh.' },
+  { nama: 'ROPS', pos: [-1.0, 2.0, 0.8], ket: 'Roll Over Protective Structure — rangka pelindung kalau mobil terguling. Standar keselamatan kendaraan tambang.' },
+  { nama: 'Whip Flag', pos: [XF, TF, ZF], ket: 'Bendera di tiang tinggi. Operator dump truck yang duduk tinggi tetap bisa melihat posisi LV yang kecil.' },
+  { nama: 'Ban AT 4x4', pos: [1.6, 0.42, 0.98], ket: 'Ban All-Terrain dengan penggerak 4 roda. Cengkeramannya kuat di jalan berlumpur, berbatu, dan tanjakan.' }
+];
+const wadahPin = document.getElementById('lv-pins');
+const info = document.getElementById('lv-info');
+FITUR.forEach(f => {
+  f.v = new THREE.Vector3(...f.pos);
+  f.el = document.createElement('div');
+  f.el.className = 'hotspot';
+  f.el.innerHTML = `<span class="dot"></span><span class="lbl">${f.nama}</span>`;
+  f.el.addEventListener('click', () => { info.innerHTML = `<b>${f.nama}</b>${f.ket}`; });
+  wadahPin.appendChild(f.el);
+});
+const tmp = new THREE.Vector3(), arahKam = new THREE.Vector3(), keTitik = new THREE.Vector3();
+function updatePin(w, h) {
+  camera.getWorldDirection(arahKam);
+  FITUR.forEach(f => {
+    tmp.copy(f.v); body.localToWorld(tmp);
+    keTitik.copy(tmp).sub(camera.position);
+    const didepan = keTitik.dot(arahKam) > 0;
+    tmp.project(camera);
+    const x = (tmp.x * 0.5 + 0.5) * w, y = (-tmp.y * 0.5 + 0.5) * h;
+    f.el.style.transform = `translate(${x - 9}px, ${y - 9}px)`;
+    f.el.style.opacity = didepan ? 1 : 0;
+  });
+}
+
+/* ---------- Kamera preset ---------- */
+const PRESET = {
+  hero:  { pos: [7, 2.8, 7],      tgt: [0, 1, 0] },
+  front: { pos: [7.2, 1.5, 1.2],  tgt: [1.5, 1, 0] },
+  side:  { pos: [0, 1.6, 8.5],    tgt: [0, 1, 0] },
+  rear:  { pos: [-7.6, 3.3, 3.6], tgt: [-1.4, 1.2, 0] },
+  top:   { pos: [3.2, 7, 3.8],    tgt: [0, 1.6, 0] }
+};
+let animKamera = null;
+document.querySelectorAll('.lv-cam .cam-btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.lv-cam .cam-btn').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  const p = PRESET[b.dataset.cam];
+  animKamera = { dariPos: camera.position.clone(), dariTgt: controls.target.clone(),
+    kePos: new THREE.Vector3(...p.pos).sub(new THREE.Vector3(...p.tgt)).multiplyScalar(jauh()).add(new THREE.Vector3(...p.tgt)),
+    keTgt: new THREE.Vector3(...p.tgt), t: 0 };
+  setStatus('rotate', false);
+}));
+controls.addEventListener('start', () => { animKamera = null; });
+
+/* ---------- Tombol ---------- */
+const status = { lights: true, strobe: true, drive: false, rotate: true, hotspots: true, night: false };
+function setStatus(k, nilai) {
+  status[k] = nilai;
+  document.querySelector(`.btn-toggle[data-k="${k}"]`).classList.toggle('active', nilai);
+  sorot.forEach(s => s.visible = status.lights);
+  mat.lampu.emissiveIntensity = status.lights ? 2.5 : 0.05;
+  mat.belakang.emissiveIntensity = status.lights ? 1.2 : 0.1;
+  controls.autoRotate = status.rotate;
+  wadahPin.classList.toggle('hidden', !status.hotspots);
+}
+document.querySelectorAll('.btn-toggle[data-k]').forEach(b =>
+  b.addEventListener('click', () => setStatus(b.dataset.k, !status[b.dataset.k])));
+
+const namaWarna = document.getElementById('nama-warna');
+document.querySelectorAll('.swatch').forEach(s => s.addEventListener('click', () => {
+  document.querySelectorAll('.swatch').forEach(x => x.classList.remove('active'));
+  s.classList.add('active');
+  mat.cat.color.set(s.dataset.color);
+  namaWarna.textContent = s.dataset.name;
+}));
+
+document.getElementById('btn-foto').addEventListener('click', () => {
+  renderer.render(scene, camera);
+  const a = document.createElement('a');
+  a.download = 'LV-01-4WD.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+});
+
+/* ---------- Ukuran (mobil digeser ke kiri kalau ada panel kanan) ---------- */
+let W = 1, H = 1;
+function aturUkuran() {
+  W = stage.clientWidth; H = stage.clientHeight;
+  camera.aspect = W / H;
+  if (window.innerWidth > 900) camera.setViewOffset(W, H, 140, 0, W, H); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+  renderer.setSize(W, H, false);
+}
+aturUkuran();
+window.addEventListener('resize', aturUkuran);
+
+/* ---------- Animasi per frame ---------- */
+let waktu = 0, kecepatan = 0;
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function tick(dt) {
+  waktu += dt;
+  const target = status.drive ? 6 : 0;
+  kecepatan += (target - kecepatan) * Math.min(1, dt * 1.5);
+  teksturLantai.offset.x += (kecepatan * dt) / 3;
+  roda.forEach(r => {
+    r.putar.rotation.z -= (kecepatan * dt) / 0.42;
+    if (r.depan) r.pivot.rotation.y = status.drive ? Math.sin(waktu * 0.6) * 0.12 : r.pivot.rotation.y * 0.9;
+  });
+  const goyang = kecepatan / 6;
+  body.position.y = Math.sin(waktu * 9) * 0.012 * goyang + Math.sin(waktu * 2.3) * 0.02 * goyang;
+  body.rotation.x = Math.sin(waktu * 1.7) * 0.012 * goyang;
+  body.rotation.z = Math.sin(waktu * 2.1) * 0.006 * goyang;
+
+  if (status.strobe) {
+    const f = (waktu * 1.4) % 1;
+    const kiri = (f < 0.08 || (f > 0.16 && f < 0.24)) ? 1 : 0;
+    const kanan = ((f > 0.5 && f < 0.58) || (f > 0.66 && f < 0.74)) ? 1 : 0;
+    mat.amberKiri.emissiveIntensity = kiri * 6 + 0.15;
+    mat.amberKanan.emissiveIntensity = kanan * 6 + 0.15;
+    strobeKiri.intensity = kiri * 18;
+    strobeKanan.intensity = kanan * 18;
+  } else {
+    mat.amberKiri.emissiveIntensity = mat.amberKanan.emissiveIntensity = 0;
+    strobeKiri.intensity = strobeKanan.intensity = 0;
+  }
+
+  const pos = benderaGeo.attributes.position;
+  const angin = 1 + goyang * 2;
+  for (let i = 0; i < pos.count; i++) {
+    const x = benderaAsli[i * 3];
+    pos.setZ(i, Math.sin(x * 9 + waktu * 6 * angin) * 0.04 * angin * (-x / 0.5));
+  }
+  pos.needsUpdate = true;
+
+  const m = status.night;
+  hemi.intensity += ((m ? 0.12 : 0.7) - hemi.intensity) * 0.08;
+  sun.intensity += ((m ? 0.15 : 2.2) - sun.intensity) * 0.08;
+  scene.background.lerp(m ? WARNA_MALAM : WARNA_SIANG, 0.08);
+  scene.fog.color.copy(scene.background);
+
+  if (animKamera) {
+    animKamera.t = Math.min(1, animKamera.t + dt / 1.1);
+    const k = ease(animKamera.t);
+    camera.position.lerpVectors(animKamera.dariPos, animKamera.kePos, k);
+    controls.target.lerpVectors(animKamera.dariTgt, animKamera.keTgt, k);
+    if (animKamera.t >= 1) animKamera = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  if (status.hotspots) updatePin(W, H);
+}
+return { tick, stage, aturUkuran };
+        })();
+
+        let lvTerlihat = false;
+        new IntersectionObserver((e) => { lvTerlihat = e[0].isIntersecting; }, { rootMargin: '200px' }).observe(lv.stage);
+
+        /* =========================================================
+           3) PUTARAN ANIMASI
+           ========================================================= */
+        const clock = new THREE.Clock();
+        function animate() {
+            const delta = Math.min( clock.getDelta(), 0.05 );
+            bgMaterial.uniforms.u_time.value += delta;
+            bgMaterial.uniforms.u_mouse.value.lerp( target, 0.05 );
+            bgRenderer.render( bgScene, bgCamera );
+            if ( lvTerlihat ) lv.tick( delta );
+        }
+        bgRenderer.setAnimationLoop( animate );
+
+        window.addEventListener( 'resize', () => { setUkuranLatar(); } );
+
+        /* =========================================================
+           4) EFEK HALAMAN: muncul saat di-scroll + nav jadi gelap
+           ========================================================= */
+        const observer = new IntersectionObserver( ( entries ) => {
+            entries.forEach( ( e ) => { if ( e.isIntersecting ) e.target.classList.add( 'visible' ); } );
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' } );
+        document.querySelectorAll( '.content .fade-in' ).forEach( ( el ) => observer.observe( el ) );
+
+        setTimeout( () => {
+            document.querySelectorAll( '.hero .fade-in' ).forEach( ( el, i ) => {
+                setTimeout( () => el.classList.add( 'visible' ), i * 200 );
+            } );
+        }, 300 );
+
+        const nav = document.getElementById( 'nav' );
+        window.addEventListener( 'scroll', () => {
+            nav.classList.toggle( 'scrolled', window.scrollY > 40 );
+        }, { passive: true } );
+    </script>
+</body>
+</html>
